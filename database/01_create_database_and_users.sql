@@ -1,0 +1,37 @@
+SELECT VERSION();
+CREATE DATABASE bankease_db
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
+
+
+SHOW DATABASES;
+USE bankease_db;
+SELECT DATABASE();
+
+CREATE TABLE users (
+    user_id BIGINT PRIMARY KEY AUTO_INCREMENT,
+
+    email VARCHAR(255) NOT NULL UNIQUE,
+
+    password_hash VARCHAR(255) NOT NULL,
+
+    role ENUM('CUSTOMER', 'ADMIN')
+        NOT NULL DEFAULT 'CUSTOMER',
+
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+
+    created_at DATETIME NOT NULL
+        DEFAULT CURRENT_TIMESTAMP,
+
+    updated_at DATETIME NOT NULL
+        DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP
+) ENGINE = InnoDB;
+
+SHOW TABLES;
+
+describe users;
+
+SHOW CREATE TABLE users;
+
+select * from users;
