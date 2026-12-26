@@ -1,0 +1,31 @@
+name: Verify BankEase
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: frontend
+      - run: mvn -B -ntp -f backend/pom.xml package
+      - name: Check banking rules against disposable MySQL
+        run: |
+          export DB_PASSWORD=$(openssl rand -hex 20)
+          export ADMIN_PASSWORD=$(openssl rand -hex 20)
+          docker run --name mysql-test -d -p 127.0.0.1:3319:3306 -e MYSQL_DATABASE=bankease_db -e MYSQL_USER=bankease -e MYSQL_PASSWORD="$DB_PASSWORD" -e MYSQL_RANDOM_ROOT_PASSWORD=yes mysql:8.4
+          for i in {1..60}; do docker exec mysql-test mysqladmin ping -h 127.0.0.1 --silent && break || sleep 2; done
+          java -jar backend/target/bankease-1.0.0.jar &
+          curl -fsS --retry 40 --retry-delay 2 --retry-connrefused http://127.0.0.1:8091/api/session
+          node tests/banking.mjs
